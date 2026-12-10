@@ -596,8 +596,8 @@ s.parentNode.insertBefore(hm, s);
     <input class="ev-search" id="q" type="search" placeholder="搜索演出、场地、场次备注…" autocomplete="off">
     <select class="ev-sel" id="regionSel"><option value="">全部举办地</option></select>
     <select class="ev-sel" id="whenSel" title="按场次的开售时间过滤（演出日程下不适用，自动隐藏）">
-      <option value="wait" selected>仅待开售场次</option>
-      <option value="all">含已开售场次</option>
+      <option value="wait">仅待开售场次</option>
+      <option value="all" selected>含已开售场次</option>
     </select>
   </div>
 
@@ -826,7 +826,7 @@ s.parentNode.insertBefore(hm, s);
   var selKey = null;     /* 选中日期 */
   var mode = "month";
   var fRegion = "";      /* 活动举办地筛选（从标题/场地提取） */
-  var fWhen = "wait";    /* 开售维度：wait = 只看待开售场次；all = 含已开售 */
+  var fWhen = "all";     /* 开售维度：默认 all = 含已开售场次（已开售的会浅灰标注）；wait = 只看待开售 */
   var fText = "";
   var srcArea = "all";   /* area 请求头：拉哪个地区上架的；"all" = 并行合并全部地区（默认） */
   var dim = "sell";      /* 维度：sell = 按开售时间铺；show = 按演出时间铺 */
