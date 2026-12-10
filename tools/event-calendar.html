@@ -1038,6 +1038,7 @@ s.parentNode.insertBefore(hm, s);
 
         if (!targets.length) {
           ALL = [];
+          EVENTS.forEach(function (ev) { addEnded(ALL, ev); });
           renderAll(true);
           finish(btn, ok, bad, truncated, [], 0);
           return;
@@ -1074,6 +1075,8 @@ s.parentNode.insertBefore(hm, s);
             /* 该活动一个可用场次都没有（无公开场次 / 请求失败）→ 退回活动层兜底 */
             if (!live.length) addFallback(ALL, ev);
           });
+          /* 已结束(3)活动：不拉场次，直接用活动层开售/演出时间铺日历，标「已结束 / 演出已过」 */
+          EVENTS.forEach(function (ev) { addEnded(ALL, ev); });
           renderAll(final);
         };
 
@@ -1222,6 +1225,24 @@ s.parentNode.insertBefore(hm, s);
       show: null, showEnd: ev.end, stype: null, remark: "",
       limit: null, tickets: 0, minPrice: ev.minPrice, symbol: ev.symbol,
       fallback: true
+    });
+  }
+
+  /* 已结束(3)活动的兜底：不拉场次（省请求，反正不可能有未开售场次），
+     直接用活动层的开售时间 + 演出时间铺日历。status=3 让下游一律标「已结束 / 演出已过」。
+     sell 必须存在（rowHTML 会读 r.sell.hhmm），没有开售时间的活动上不了开售日历。 */
+  function addEnded(arr, ev) {
+    if (!ev.key || ev.status !== 3 || !ev.sell) return;
+    arr.push({
+      sid: "ev-end-" + ev.id,
+      seq: 0, total: 0,
+      title: ev.title, type: ev.type, status: 3,
+      loc: ev.loc, region: ev.region, seat: ev.seat, pre: ev.pre,
+      img: ev.img, key: ev.key, areas: ev.areas,
+      sell: ev.sell, sellEnd: null,
+      show: ev.start, showEnd: ev.end, stype: null, remark: "",
+      limit: null, tickets: 0, minPrice: ev.minPrice, symbol: ev.symbol,
+      fallback: true, ended: true
     });
   }
 
@@ -1422,7 +1443,7 @@ s.parentNode.insertBefore(hm, s);
     var dots = dim === "show"
       ? '<u><i></i>未开卖</u><u><i class="ring"></i>已在售</u><u><i class="over"></i>演出已过</u>'
       : '<u><i></i>待开售</u><u><i class="ring"></i>会员购</u>' +
-        '<u><i class="mis"></i>缺货登记</u><u><i class="over"></i>已开售</u>';
+        '<u><i class="mis"></i>缺货登记</u><u><i class="over"></i>已开售/已结束</u>';
     el.innerHTML = '<span class="ev-lg">' + (dim === "show" ? "演出日程" : "开售日程") + "</span>" +
       dots +
       '<span class="ev-lsep"></span>' +
@@ -1642,7 +1663,8 @@ s.parentNode.insertBefore(hm, s);
       if (r.show) sub.push("演出 " + fmtYMD(r.show) + " " + r.show.hhmm);
       if (price) sub.push(price + " 起");
       rightB = isTBD(r.sell) ? "待定" : esc(r.sell.hhmm);
-      rightS = isTBD(r.sell) ? "时间待定" : (over ? "已开售 · " : "") + esc(fmtYMD(r.sell));
+      rightS = isTBD(r.sell) ? "时间待定"
+        : (r.status === 3 ? "已结束 · " : (over ? "已开售 · " : "")) + esc(fmtYMD(r.sell));
     }
 
     return '<div class="ev-row" data-id="' + esc(rowId(r)) + '">' +
