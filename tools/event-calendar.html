@@ -1021,12 +1021,12 @@ s.parentNode.insertBefore(hm, s);
         var truncated = false;
         ok.forEach(function (g) { if (g.total != null && g.total > g.records.length) truncated = true; });
 
-        /* 查哪些活动的场次？
-           只要是「没结束」的活动就查 —— 不能拿活动层状态当闸门：
-           calcEventsStatus() 一见到活动里有票可买就直接判「热卖中」并 return，
+        /* 查哪些活动的场次？全部有 key 的活动都查。
+           不能拿活动层状态当闸门：calcEventsStatus() 一见到活动里有票可买就直接判「热卖中」并 return，
            根本不往下看场次，所以一个「热卖中」的活动完全可能藏着还没开售的加场。
-           已结束(3) 的活动不可能有未开售场次，跳过 —— 能省掉八成以上请求。 */
-        var targets = EVENTS.filter(function (e) { return e.key && e.status !== 3; });
+           已结束(3) 的活动场次接口依然返回开售/演出时间（实测），照样纳入日历并标「已结束 / 演出已过」。
+           代价是请求量上升，但这是把已结束活动标全的唯一正确做法。 */
+        var targets = EVENTS.filter(function (e) { return e.key; });
 
         /* 排序只为让首屏先落到最有用的那天：待开售的活动排最前。
            顺序不影响最终结果，只影响等待时的观感。 */
@@ -1038,7 +1038,6 @@ s.parentNode.insertBefore(hm, s);
 
         if (!targets.length) {
           ALL = [];
-          EVENTS.forEach(function (ev) { addEnded(ALL, ev); });
           renderAll(true);
           finish(btn, ok, bad, truncated, [], 0);
           return;
@@ -1075,8 +1074,6 @@ s.parentNode.insertBefore(hm, s);
             /* 该活动一个可用场次都没有（无公开场次 / 请求失败）→ 退回活动层兜底 */
             if (!live.length) addFallback(ALL, ev);
           });
-          /* 已结束(3)活动：不拉场次，直接用活动层开售/演出时间铺日历，标「已结束 / 演出已过」 */
-          EVENTS.forEach(function (ev) { addEnded(ALL, ev); });
           renderAll(final);
         };
 
@@ -1225,24 +1222,6 @@ s.parentNode.insertBefore(hm, s);
       show: null, showEnd: ev.end, stype: null, remark: "",
       limit: null, tickets: 0, minPrice: ev.minPrice, symbol: ev.symbol,
       fallback: true
-    });
-  }
-
-  /* 已结束(3)活动的兜底：不拉场次（省请求，反正不可能有未开售场次），
-     直接用活动层的开售时间 + 演出时间铺日历。status=3 让下游一律标「已结束 / 演出已过」。
-     sell 必须存在（rowHTML 会读 r.sell.hhmm），没有开售时间的活动上不了开售日历。 */
-  function addEnded(arr, ev) {
-    if (!ev.key || ev.status !== 3 || !ev.sell) return;
-    arr.push({
-      sid: "ev-end-" + ev.id,
-      seq: 0, total: 0,
-      title: ev.title, type: ev.type, status: 3,
-      loc: ev.loc, region: ev.region, seat: ev.seat, pre: ev.pre,
-      img: ev.img, key: ev.key, areas: ev.areas,
-      sell: ev.sell, sellEnd: null,
-      show: ev.start, showEnd: ev.end, stype: null, remark: "",
-      limit: null, tickets: 0, minPrice: ev.minPrice, symbol: ev.symbol,
-      fallback: true, ended: true
     });
   }
 
